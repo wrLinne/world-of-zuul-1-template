@@ -111,6 +111,7 @@ public class Game
         handlers.put("help", this::runHelp);
         handlers.put("go", this::runGo);
         handlers.put("quit", this::quit);
+        handlers.put("look", this::runLook);
     }
 
     /**
@@ -156,6 +157,18 @@ public class Game
     private boolean runGo(Command command)
     {
         goRoom(command);
+        return false;
+    }
+
+     /**
+     * look 命令的处理逻辑：重新输出当前房间的完整描述。
+     *
+     * @param command 待处理的命令，本方法不使用其内容
+     * @return 恒返回false，表示不结束游戏
+     */
+    private boolean runLook(Command command)
+    {
+        System.out.println(currentRoom.getLongDescription());
         return false;
     }
 
