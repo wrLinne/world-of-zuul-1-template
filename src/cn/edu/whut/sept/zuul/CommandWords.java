@@ -16,7 +16,7 @@ public class CommandWords
      * 全部合法命令词。数组内容在类加载时初始化，之后不再改变。
      */
     private static final String[] validCommands = {
-            "go", "quit", "help", "look"
+            "go", "quit", "help", "look", "back"
     };
 
 

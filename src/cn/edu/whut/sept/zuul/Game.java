@@ -22,6 +22,12 @@ public class Game
     private Room currentRoom;
 
     /**
+     * 上一个进入的房间，供 back 命令回退使用；游戏开始时为null.
+     */
+    private Room previousRoom;
+
+
+    /**
      * 命令处理器映射表，键为命令词，值为该命令对应的处理逻辑.
      */
     private Map<String, CommandHandler> handlers;
@@ -120,6 +126,8 @@ public class Game
         handlers.put("go", this::runGo);
         handlers.put("quit", this::quit);
         handlers.put("look", this::runLook);
+        handlers.put("back", this::runBack);
+
     }
 
     /**
@@ -168,6 +176,28 @@ public class Game
         return false;
     }
 
+    /**
+     * back命令的处理逻辑：返回上一次进入的房间。
+     * 
+     * 只支持回退一步，回退后清空记录，需要再次移动才能继续使用back。
+     *
+     * @param command 待处理的命令，本方法不使用其内容
+     * @return 恒返回false，表示不结束游戏
+     */
+    private boolean runBack(Command command)
+    {
+        if(previousRoom == null) {
+            System.out.println("You have not been anywhere else yet.");
+            return false;
+        }
+
+        currentRoom = previousRoom;
+        previousRoom = null;
+        System.out.println(currentRoom.getLongDescription());
+        return false;
+    }
+
+
      /**
      * look 命令的处理逻辑：重新输出当前房间的完整描述。
      *
@@ -215,6 +245,7 @@ public class Game
             System.out.println("There is no door!");
         }
         else {
+            previousRoom = currentRoom;   // 记录来源房间，供back使用
             currentRoom = nextRoom;
             System.out.println(currentRoom.getLongDescription());
         }
