@@ -13,10 +13,18 @@
  */
 package cn.edu.whut.sept.zuul;
 
+import java.util.Map;
+import java.util.HashMap;
+
 public class Game
 {
     private Parser parser;
     private Room currentRoom;
+
+    /**
+     * 命令处理器映射表，键为命令词，值为该命令对应的处理逻辑.
+     */
+    private Map<String, CommandHandler> handlers;
 
     /**
      * 创建游戏并初始化内部数据和解析器.
@@ -25,6 +33,7 @@ public class Game
     {
         createRooms();
         parser = new Parser();
+        initHandlers();
     }
 
     /**
@@ -90,31 +99,64 @@ public class Game
     }
 
     /**
+     * 初始化命令处理器映射表.
+     * 
+     * 每条命令在此登记一次，代替原先 processCommand() 中的 if-else 链。
+     * 新增命令时只需在表中增加一行，不用再修改命令分派方法。
+     */
+    private void initHandlers()
+    {
+        handlers = new HashMap<>();
+
+        handlers.put("help", this::runHelp);
+        handlers.put("go", this::runGo);
+        handlers.put("quit", this::quit);
+    }
+
+    /**
      * 执行用户输入的游戏指令.
-     * @param command 待处理的游戏指令，由解析器从用户输入内容生成.
-     * @return 如果执行的是游戏结束指令，则返回true，否则返回false.
+     *
+     * @param command 待处理的游戏指令，由解析器从用户输入内容生成
+     * @return 如果执行的是游戏结束指令，则返回 true，否则返回 false
      */
     private boolean processCommand(Command command)
     {
-        boolean wantToQuit = false;
-
         if(command.isUnknown()) {
             System.out.println("I don't know what you mean...");
             return false;
         }
 
-        String commandWord = command.getCommandWord();
-        if (commandWord.equals("help")) {
-            printHelp();
+        CommandHandler handler = handlers.get(command.getCommandWord());
+        if(handler == null) {
+            System.out.println("I don't know what you mean...");
+            return false;
         }
-        else if (commandWord.equals("go")) {
-            goRoom(command);
-        }
-        else if (commandWord.equals("quit")) {
-            wantToQuit = quit(command);
-        }
-        // else command not recognised.
-        return wantToQuit;
+
+        return handler.execute(command);
+    }
+
+    /**
+     * help 命令的处理逻辑.
+     *
+     * @param command 待处理的命令，本方法不使用其内容
+     * @return 恒返回 false，表示不结束游戏
+     */
+    private boolean runHelp(Command command)
+    {
+        printHelp();
+        return false;
+    }
+
+    /**
+     * go 命令的处理逻辑.
+     *
+     * @param command 携带移动方向的命令
+     * @return 恒返回 false，表示不结束游戏
+     */
+    private boolean runGo(Command command)
+    {
+        goRoom(command);
+        return false;
     }
 
     // implementations of user commands:
@@ -133,8 +175,7 @@ public class Game
     }
 
     /**
-     * 执行go指令，向房间的指定方向出口移动，如果该出口连接了另一个房间，则会进入该房间，
-     * 否则打印输出错误提示信息.
+     * 执行go指令，向房间的指定方向出口移动，如果该出口连接了另一个房间，则会进入该房间，否则打印输出错误信息.
      */
     private void goRoom(Command command)
     {
