@@ -64,6 +64,14 @@ public class Game
 
         office.setExit("west", lab);
 
+        // create the items
+        outside.addItem(new Item("notice", "a small notice board", 1));
+        theater.addItem(new Item("book", "a worn textbook", 2));
+        pub.addItem(new Item("mug", "a beer mug", 1));
+        lab.addItem(new Item("computer", "a desktop computer", 5));
+        office.addItem(new Item("key", "an office key", 1));
+
+
         currentRoom = outside;  // start game outside
     }
 
