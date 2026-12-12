@@ -69,6 +69,37 @@ public class Room
     }
 
     /**
+     * 按名称查找房间中的物品.
+     *
+     * @param name 物品名称
+     * @return 名称匹配的物品；房间中没有该物品时返回null
+     */
+    public Item getItem(String name)
+    {
+        for(Item item : items) {
+            if(item.getName().equals(name)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 按名称从房间中取出一个物品.
+     *
+     * @param name 物品名称
+     * @return 被取出的物品；房间中没有该物品时返回null
+     */
+    public Item removeItem(String name)
+    {
+        Item found = getItem(name);
+        if(found != null) {
+            items.remove(found);
+        }
+        return found;
+    }
+
+    /**
      * 返回房间的简短描述.
      *
      * @return 房间的描述文字

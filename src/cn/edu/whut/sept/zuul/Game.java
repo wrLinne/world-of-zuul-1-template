@@ -22,10 +22,14 @@ public class Game
     private Room currentRoom;
 
     /**
+     * 玩家对象，保存玩家携带的物品与重量上限.
+     */
+    private Player player;
+
+    /**
      * 上一个进入的房间，供 back 命令回退使用；游戏开始时为null.
      */
     private Room previousRoom;
-
 
     /**
      * 命令处理器映射表，键为命令词，值为该命令对应的处理逻辑.
@@ -39,6 +43,7 @@ public class Game
     {
         createRooms();
         parser = new Parser();
+        player = new Player(8);
         initHandlers();
     }
 
@@ -77,7 +82,6 @@ public class Game
         lab.addItem(new Item("computer", "a desktop computer", 5));
         office.addItem(new Item("key", "an office key", 1));
 
-
         currentRoom = outside;  // start game outside
     }
 
@@ -88,9 +92,7 @@ public class Game
     {
         printWelcome();
 
-        // Enter the main command loop.  Here we repeatedly read commands and
-        // execute them until the game is over.
-
+        // Enter the main command loop.  Here we repeatedly read commands and execute them until the game is over.
         boolean finished = false;
         while (! finished) {
             Command command = parser.getCommand();
@@ -127,7 +129,9 @@ public class Game
         handlers.put("quit", this::quit);
         handlers.put("look", this::runLook);
         handlers.put("back", this::runBack);
-
+        handlers.put("take", this::runTake);
+        handlers.put("drop", this::runDrop);
+        handlers.put("items", this::runItems);
     }
 
     /**
@@ -177,9 +181,21 @@ public class Game
     }
 
     /**
-     * back命令的处理逻辑：返回上一次进入的房间。
+     * look 命令的处理逻辑：重新输出当前房间的完整描述.
+     *
+     * @param command 待处理的命令，本方法不使用其内容
+     * @return 恒返回false，表示不结束游戏
+     */
+    private boolean runLook(Command command)
+    {
+        System.out.println(currentRoom.getLongDescription());
+        return false;
+    }
+
+    /**
+     * back 命令的处理逻辑：返回上一次进入的房间。
      * 
-     * 只支持回退一步，回退后清空记录，需要再次移动才能继续使用back。
+     * 只支持回退一步：回退后清空记录，需再次移动才能继续使用 back。
      *
      * @param command 待处理的命令，本方法不使用其内容
      * @return 恒返回false，表示不结束游戏
@@ -197,16 +213,87 @@ public class Game
         return false;
     }
 
+    /**
+     * take 命令的处理逻辑：把当前房间中的物品放入背包。
+     * 
+     * 需要检查物品是否存在、重量是否超出上限，两者都通过才真正移动物品。
+     *
+     * @param command 携带物品名称的命令
+     * @return 恒返回false，表示不结束游戏
+     */
+    private boolean runTake(Command command)
+    {
+        if(!command.hasSecondWord()) {
+            System.out.println("Take what?");
+            return false;
+        }
 
-     /**
-     * look 命令的处理逻辑：重新输出当前房间的完整描述。
+        String itemName = command.getSecondWord();
+        Item item = currentRoom.getItem(itemName);
+
+        if(item == null) {
+            System.out.println("There is no " + itemName + " here.");
+            return false;
+        }
+
+        if(!player.canTake(item)) {
+            System.out.println("The " + itemName + " is too heavy. You are carrying "
+                    + player.getCurrentWeight() + " of at most " + player.getMaxWeight() + ".");
+            return false;
+        }
+
+        currentRoom.removeItem(itemName);
+        player.takeItem(item);
+        System.out.println("You take the " + itemName + ". (" + item.getDescription() + ")");
+        return false;
+    }
+
+    /**
+     * drop 命令的处理逻辑：把背包中的物品放回当前房间。
+     *
+     * @param command 携带物品名称的命令
+     * @return 恒返回false，表示不结束游戏
+     */
+    private boolean runDrop(Command command)
+    {
+        if(!command.hasSecondWord()) {
+            System.out.println("Drop what?");
+            return false;
+        }
+
+        String itemName = command.getSecondWord();
+        Item item = player.dropItem(itemName);
+
+        if(item == null) {
+            System.out.println("You are not carrying a " + itemName + ".");
+            return false;
+        }
+
+        currentRoom.addItem(item);
+        System.out.println("You drop the " + itemName + ".");
+        return false;
+    }
+
+    /**
+     * items 命令的处理逻辑：列出背包中的物品与当前总重量。
      *
      * @param command 待处理的命令，本方法不使用其内容
      * @return 恒返回false，表示不结束游戏
      */
-    private boolean runLook(Command command)
+    private boolean runItems(Command command)
     {
-        System.out.println(currentRoom.getLongDescription());
+        if(player.getItems().isEmpty()) {
+            System.out.println("You are not carrying anything.");
+            return false;
+        }
+
+        System.out.println("You are carrying:");
+        for(Item item : player.getItems()) {
+            System.out.println("  " + item.getName() + " ("
+                    + item.getDescription() + ", " + item.getWeight() + ")");
+        }
+        System.out.println("Total weight: " + player.getCurrentWeight()
+                + " of at most " + player.getMaxWeight() + ".");
         return false;
     }
 
