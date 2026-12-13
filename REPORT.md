@@ -1,7 +1,8 @@
 # 软件工程实践一 实验报告
 
-> 姓名：林婉如　　学号：4002610044
-> 仓库地址：https://github.com/wrLinne/world-of-zuul-1-template
+* 姓名：林婉如　　
+* 学号：4002610044
+* 专业班级：软件工程2401
 
 ## 一、样例工程概述
 * World-of-Zuul是一个在终端里运行的文本冒险游戏。
@@ -9,7 +10,7 @@
 * 可用的命令只有三个：go用来朝某个方向走，help查看帮助，quit退出。
 * 地图上一共5个房间：校门口（outside）、教室（theater）、酒吧（pub）、机房（lab）和机房办公室（office），房间之间按东南西北互相连接。
 * 走到没有出口的方向时会提示 "There is no door!"。
-* 源码在“src/cn/edu/whut/sept/zuul/”下，初始共6个Java文件，有入口类、主控类、输入解析、命令数据对象，房间之间还构成了一个互相指向的图。本次实践在此基础上新增了Item、Player两个类与CommandHandler接口，最终为9个源文件。
+* 源码在“src/cn/edu/whut/sept/zuul/”下，初始共6个Java文件，有入口类、主控类、输入解析、命令数据对象，房间之间还构成了一个互相指向的图。本次实践在此基础上新增了Item、Player两个类与CommandHandler接口，另外补充package-info.java记录包级说明，最终为10个源文件。
 
 ## 二、代码结构分析
 1. UML 类图
@@ -119,7 +120,6 @@ classDiagram
     Room --> Room : exits 关联
     Room o-- Item : 房间内存放
     Player o-- Item : 背包内携带
-
 ```
 
 2. 各类的职责
@@ -127,16 +127,16 @@ classDiagram
 * Game：字段有parser和currentRoom,构造方法里先调createRooms()把5个房间建出来并互相连接，再创建Parser，play()是一个while循环，反复读命令、执行命令，直到 processCommand()返回true后才退出。
 * Parser：负责读输入，用Scanner读一整行，再用另一个Scanner把这一行切成最多两个单词，第一个单词在CommandWords里查找，查到就new Command(word1, word2)，查不到就new Command(null, word2)，命令合法性是在Parser里判定的，Game只接收结果。
 * Command：纯数据对象，两个字段，命令词和第二个单词，都只有getter，没有setter，isUnknown()看命令词是否为null，hasSecondWord()看第二个单词是否为null。
-* CommandWords：用静态数组存了三个命令词，isCommand()遍历比对，showAll()进行打印。
+* CommandWords：用静态数组存了九个命令词，isCommand()遍历比对，showAll()进行打印。
 * Room：一个描述字符串加一个HashMap，setExit()往映射里放“方向 → 房间”，getExit()按方向取，getLongDescription()把房间描述和出口列表拼成一段文字返回。
 * Item：纯数据对象，三个字段name、description、weight，构造时赋值，只提供getter。weight用于背包负重判断。
-* Player：持有name、物品列表items 和负重上限 maxWeight，canTake() 先遍历背包累加已有重量，再加上待取物品重量与上限比较，未超限才允许放入，判断逻辑集中在该方法内，Game不再重复计算。
+* Player：持有物品列表items 和负重上限 maxWeight，canTake() 先遍历背包累加已有重量，再加上待取物品重量与上限比较，未超限才允许放入，判断逻辑集中在该方法内，Game不再重复计算。
 * CommandHandler：只有一个方法execute(Command)，返回boolean表示是否结束游戏。Game内部的runHelp、runGo等方法签名与之完全一致，因此可以用this::runHelp这样的方法引用直接注册进handlers映射，不用为每个命令单独写实现类。
 
 3. 类之间的关系
 * Main创建Game然后启动，Game创建Parser，用createRooms()把5个房间建出来用setExit()连上，currentRoom记录玩家的位置。
 * Parser里有CommandWords用来判断命令合不合法，还有Scanner负责读键盘，最后生成Command对象交给Game。
-* Command是中间产物，Parser创建，Game使用后丢弃。
+* Command是中间产物，Parser创建，Game使用后舍弃。
 * Room的exits里存的是其他Room，房间指向房间的自关联。
 * Game通过Map把命令名映射到CommandHandler，方法引用是接口的实现方式之一，Game只依赖execute这一约定，不依赖具体的命令实现。
 
@@ -167,22 +167,22 @@ classDiagram
 * 原processCommand()内是三个if/else if分支，现改为在initHandlers()中把“命令名 → 处理逻辑”逐条登记进Map<String, CommandHandler>handlers，processCommand()只做一次查表，取到处理逻辑就调用execute()，取不到就提示未知命令。
 * 处理逻辑本身是Game的私有方法，借助方法引用满足CommandHandler接口。
 * 新增命令只需在initHandlers()中增加一行，processCommand()的方法体不再变动。
-* 九个命令词同时集中到 CommandWords 的数组中，成为唯一来源。
+* 九个命令词统一登记在 CommandWords 的数组中，命令词表只在这一处集中维护。
 
 2. 功能扩充一：房间物品与look命令
 * Room 增加List<Item> items字段与addItem、getItem、removeItem方法，getLongDescription() 在描述与出口之外追加一行物品清单，房间为空时不输出该行。
 * 新增look命令，随时重新打印当前房间的完整描述，解决了原先进入房间后无法再查看环境的问题。
 * 房间内布置了五件物品，分别是notice（1）、book（2）、mug（1）、computer（5）、key（1），总重10，用于演示负重上限。
 
-3. 功能扩充二：back 命令
+3. 功能扩充二：back命令
 * Game增加previousRoom字段，每次go成功移动前先把当前房间存入，back时交换两者，这样连续back可以在两个房间之间往返，而不是单向回退一次就失效。
 
-4. 功能扩充三：Player 类与 take / drop / items 命令
+4. 功能扩充三：Player类与take/drop/items 命令
 * 新增Player类管理玩家背包，负重上限设为 8，canTake()用“<=”判定，恰好等于上限时仍可取，超出才拒绝。
 * take从当前房间移除物品并放入背包，drop反向操作，items列出背包内容与当前负重。
 * 之所以把判断放在Player而不是Game，是为了让能否拿走这一规则只有一个实现处，测试时可以直接针对Player编写用例。
 
-5. 功能扩充四：examine 命令
+5. 功能扩充四：examine命令
 * 按名称查看背包内物品的详细描述，与items只列名称形成层次区分。
 
 ## 五、单元测试
