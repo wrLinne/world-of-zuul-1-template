@@ -132,6 +132,7 @@ public class Game
         handlers.put("take", this::runTake);
         handlers.put("drop", this::runDrop);
         handlers.put("items", this::runItems);
+        handlers.put("examine", this::runExamine);
     }
 
     /**
@@ -294,6 +295,37 @@ public class Game
         }
         System.out.println("Total weight: " + player.getCurrentWeight()
                 + " of at most " + player.getMaxWeight() + ".");
+        return false;
+    }
+
+    /**
+     * examine 命令的处理逻辑：查看指定物品的详细描述。
+     * 
+     * 先在玩家背包中查找，再在当前房间中查找，因此携带的物品和房间地上的物品都能查看。
+     *
+     * @param command 携带物品名称的命令
+     * @return 恒返回false，表示不结束游戏
+     */
+    private boolean runExamine(Command command)
+    {
+        if(!command.hasSecondWord()) {
+            System.out.println("Examine what?");
+            return false;
+        }
+
+        String itemName = command.getSecondWord();
+        Item item = player.getItem(itemName);
+        if(item == null) {
+            item = currentRoom.getItem(itemName);
+        }
+
+        if(item == null) {
+            System.out.println("There is no " + itemName + " here or in your bag.");
+            return false;
+        }
+
+        System.out.println(item.getName() + ": " + item.getDescription()
+                + " (weight " + item.getWeight() + ")");
         return false;
     }
 
