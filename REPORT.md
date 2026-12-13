@@ -26,24 +26,26 @@ classDiagram
     class Game {
         -Parser parser
         -Room currentRoom
-        -Room previousRoom
         -Player player
+        -Room previousRoom
         -Map~String,CommandHandler~ handlers
         +Game()
         -createRooms()
-        -initHandlers()
         +play()
         -printWelcome()
-        -processCommand(Command) boolean
-        -runHelp(Command) boolean
-        -runGo(Command) boolean
-        -runLook(Command) boolean
-        -runBack(Command) boolean
-        -runTake(Command) boolean
-        -runDrop(Command) boolean
-        -runItems(Command) boolean
-        -runExamine(Command) boolean
-        -quit() boolean
+        -initHandlers()
+        -processCommand(Command command) boolean
+        -runHelp(Command command) boolean
+        -runGo(Command command) boolean
+        -runLook(Command command) boolean
+        -runBack(Command command) boolean
+        -runTake(Command command) boolean
+        -runDrop(Command command) boolean
+        -runItems(Command command) boolean
+        -runExamine(Command command) boolean
+        -printHelp()
+        -goRoom(Command command)
+        -quit(Command command) boolean
     }
     class Parser {
         -CommandWords commands
@@ -64,12 +66,12 @@ classDiagram
     class CommandWords {
         -String[] validCommands
         +CommandWords()
-        +isCommand(String) boolean
-        +showAll() String
+        +isCommand(String aString) boolean
+        +showAll()
     }
     class Room {
         -String description
-        -Map~String,Room~ exits
+        -HashMap~String,Room~ exits
         -List~Item~ items
         +Room(String description)
         +setExit(String direction, Room neighbor)
@@ -92,10 +94,9 @@ classDiagram
         +getWeight() int
     }
     class Player {
-        -String name
         -List~Item~ items
         -int maxWeight
-        +Player(String name, int maxWeight)
+        +Player(int maxWeight)
         +canTake(Item item) boolean
         +takeItem(Item item)
         +dropItem(String name) Item
@@ -118,6 +119,7 @@ classDiagram
     Room --> Room : exits 关联
     Room o-- Item : 房间内存放
     Player o-- Item : 背包内携带
+
 ```
 
 2. 各类的职责
