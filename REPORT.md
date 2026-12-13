@@ -140,7 +140,7 @@ classDiagram
 
 ## 三、代码标注
 1. 标注范围
-* 初始工程的6个源文件全部完成javadoc标注；后续扩充新增的Item、Player两个类与CommandHandler接口，在编写时即按同一规范标注，现共9个源文件。
+* 初始工程的6个源文件全部完成javadoc标注，后续扩充新增的Item、Player两个类与CommandHandler接口，在编写时即按同一规范标注，另外新增了package-info.java 补充包级注释，现共10个源文件。
 * Game原本已有注释，其余5个，Command、Main、CommandWords、Room、Parser原先没有任何注释，从零开始添加。
 
 2. 标注层次
@@ -159,6 +159,8 @@ classDiagram
 
 
 ## 四、功能改进与扩充
+* 修改之前先对照代码梳理了一遍可改进之处，一共有五处，第一是processCommand()用if-else链分派命令，新增命令必须改主控类，第二是Room.exits声明为HashMap而非Map，依赖具体实现，第三是CommandWords.showAll()直接打印，把输出格式写死在数据类里，第四是Parser中切词用的Scanner未关闭，第五是命令词以字面量分散在数组和equals判断两处。
+
 1. 重构命令分派结构
 * 原processCommand()内是三个if/else if分支，现改为在initHandlers()中把“命令名 → 处理逻辑”逐条登记进Map<String, CommandHandler>handlers，processCommand()只做一次查表，取到处理逻辑就调用execute()，取不到就提示未知命令。
 * 处理逻辑本身是Game的私有方法，借助方法引用满足CommandHandler接口。
