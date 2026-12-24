@@ -124,11 +124,11 @@ classDiagram
 
 2. 各类的职责
 * Main：只有main方法，new一个Game再调 play()。
-* Game：字段有parser和currentRoom,构造方法里先调createRooms()把5个房间建出来并互相连接，再创建Parser，play()是一个while循环，反复读命令、执行命令，直到 processCommand()返回true后才退出。
+* Game：字段有parser、currentRoom、player、previousRoom和handlers，构造方法里先调createRooms()把5个房间建出来并互相连接，再创建Parser与玩家Player(8)，最后调用initHandlers()登记命令处理映射，play()是一个while循环，反复读命令、执行命令，直到 processCommand()返回true后才退出。
 * Parser：负责读输入，用Scanner读一整行，再用另一个Scanner把这一行切成最多两个单词，第一个单词在CommandWords里查找，查到就new Command(word1, word2)，查不到就new Command(null, word2)，命令合法性是在Parser里判定的，Game只接收结果。
 * Command：纯数据对象，两个字段，命令词和第二个单词，都只有getter，没有setter，isUnknown()看命令词是否为null，hasSecondWord()看第二个单词是否为null。
 * CommandWords：用静态数组存了九个命令词，isCommand()遍历比对，showAll()进行打印。
-* Room：一个描述字符串加一个HashMap，setExit()往映射里放“方向 → 房间”，getExit()按方向取，getLongDescription()把房间描述和出口列表拼成一段文字返回。
+* Room：一个描述字符串、一个HashMap和一个List<Item>，setExit()往映射里放“方向 → 房间”，getExit()按方向取，addItem()、getItem()、removeItem()管理房间物品，getLongDescription()把房间描述、出口列表和物品清单拼成一段文字返回，房间没有物品时不输出物品行。
 * Item：纯数据对象，三个字段name、description、weight，构造时赋值，只提供getter。weight用于背包负重判断。
 * Player：持有物品列表items 和负重上限 maxWeight，canTake() 先遍历背包累加已有重量，再加上待取物品重量与上限比较，未超限才允许放入，判断逻辑集中在该方法内，Game不再重复计算。
 * CommandHandler：只有一个方法execute(Command)，返回boolean表示是否结束游戏。Game内部的runHelp、runGo等方法签名与之完全一致，因此可以用this::runHelp这样的方法引用直接注册进handlers映射，不用为每个命令单独写实现类。
@@ -175,7 +175,7 @@ classDiagram
 * 房间内布置了五件物品，分别是notice（1）、book（2）、mug（1）、computer（5）、key（1），总重10，用于演示负重上限。
 
 3. 功能扩充二：back命令
-* Game增加previousRoom字段，每次go成功移动前先把当前房间存入，back时交换两者，这样连续back可以在两个房间之间往返，而不是单向回退一次就失效。
+* Game增加previousRoom字段，每次go成功移动前先把当前房间存入，back命令把currentRoom恢复为previousRoom并把previousRoom置空，因此只能回退一步，不能连续往返。
 
 4. 功能扩充三：Player类与take/drop/items 命令
 * 新增Player类管理玩家背包，负重上限设为 8，canTake()用“<=”判定，恰好等于上限时仍可取，超出才拒绝。
@@ -183,7 +183,7 @@ classDiagram
 * 之所以把判断放在Player而不是Game，是为了让能否拿走这一规则只有一个实现处，测试时可以直接针对Player编写用例。
 
 5. 功能扩充四：examine命令
-* 按名称查看背包内物品的详细描述，与items只列名称形成层次区分。
+* 按名称查看物品的详细描述，先查背包，找不到再查当前房间，与items只列名称形成层次区分。
 
 ## 五、单元测试
 1. 测试框架与组织
@@ -195,15 +195,15 @@ classDiagram
     * CommandTest：用例数为3，包括双词命令的解析、未知命令的isUnknown()、只有命令词时hasSecondWord() 为false
 
 2. 边界用例的选取
-* PlayerTest中的恰好等于上限可取是针对canTake()的边界专门设计的，上限8、背包已有7、待取物品重1，此时总重正好8，若实现写成“<”而非 “<=”，该用例会失败，而普通用例（背包很空、严重超重）都发现不了这个问题，这说明边界值应当单独设一个用例，不能靠相似的用例顺带覆盖。
+* PlayerTest中的恰好等于上限可取是针对canTake()的边界专门设计的，测试中直接构造new Player(10)，先放入两个各重4的物品，再取重量为2的物品，此时总重正好10（游戏运行时Game给玩家传入的上限是8，与测试中的10互不影响），若实现写成“<”而非 “<=”，该用例会失败，而普通用例（背包很空、严重超重）都发现不了这个问题，这说明边界值应当单独设一个用例，不能靠相似的用例顺带覆盖。
 
 3. 运行方式与结果
 * 先将src与test分别编译到out与out-test，编译时把junit的jar加入classpath，再用“java -jar junit-platform-console-standalone-1.9.3.jar --class-path "out;out-test" --select-package cn.edu.whut.sept.zuul”运行。
 * 结果为16个用例全部通过，0失败、0跳过，耗时66毫秒。
 
 4. 测试之外的验证
-* 单元测试只覆盖类的行为，命令之间的配合仍然需要验证，重构后曾出现secondWord判空写反“==”误写为“!=”的问题，编译完全通过，但运行时go north提示“Go where?”、quit提示“Quit what?”，程序功能实质已失效。
-* 这一问题由实际运行发现而非测试发现，说明编译通过不等于功能正确，改动后必须跑一遍完整交互流程。
+* 单元测试只覆盖类的行为，命令之间的配合仍然需要验证，重构后（当时还没有编写CommandTest）曾出现secondWord判空写反、把“!=”误写为“==”的问题，编译完全通过，但运行时go north提示“Go where?”、quit提示“Quit what?”，程序功能实质已失效。
+* 这一问题当时由实际运行发现而非测试发现，后来补写的CommandTest已经覆盖了hasSecondWord()，说明编译通过不等于功能正确，改动后仍应跑一遍完整交互流程。
 
 ## 六、总结
 本次实践在一个规模不大的样例工程上完整走了一遍“读懂—标注—分析—改进—验证”的流程。
@@ -212,6 +212,6 @@ classDiagram
 
 其次是重构的有利之处在下一次修改时才显现，把 if-else 链换成映射表之后，processCommand() 从十几行缩到六七行，但真正的重要性不在行数，而在于后续增加back、take、drop等命令时，改动只发生在新方法内部和initHandlers()的一行登记上，原有分支逻辑一行没动，如果仍是if-else链，每加一个命令都要在一长串分支里找插入位置，风险随分支数量上升。
 
-然后就是测试的价值集中在边界上，十六个用例里真正起作用的是“恰好等于上限”那一个，其余用例主要是防止后续改动破坏既有行为，而在测试之外，那次secondWord判空写反的问题是靠实际运行游戏发现的，编译通过、方法签名正确、逻辑也没有错误，只有输入go north才出现问题，由此得到的结论是，编译通过、单元测试通过、手工运行通过，三者互相不可替代。
+然后就是测试的价值集中在边界上，十六个用例里真正能拦住实现错误的是“恰好等于上限”这一个，其余用例主要是防止后续改动破坏既有行为，而那次secondWord判空写反的问题出现在还没有编写CommandTest的时候，当时没有单元测试可以依靠，只能在实际运行游戏时发现，后来补写的CommandTest里也专门保留了只有命令词、没有第二个单词的用例，由此得到的结论是，编译通过、单元测试通过、手工运行通过，三者互相不可替代。
 
 不足之处也很清楚，Room与Player的物品操作目前靠字符串名称匹配，重名时只能取到第一个，Game类仍偏大，房间构造与命令分派混在一起，若继续扩充应把房间地图抽成独立的数据配置，这些问题在本次规模下不影响使用，但属于已知的隐患问题。
